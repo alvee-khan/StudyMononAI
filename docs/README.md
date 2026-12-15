@@ -37,17 +37,6 @@ StudyMonon AI is an Android study companion for organizing subjects, PDF materia
 | Networking | OkHttp |
 | Reminders | AlarmManager, BroadcastReceiver, and WorkManager |
 
-## Project Structure
-
-```text
-app/src/main/
-├── java/com/cse489/studymononai/
-│   ├── ui/       # Authentication, student, AI, and administrator screens
-│   ├── model/    # Application data models
-│   ├── receiver/ # Reminder receiver
-│   └── utils/    # AI, PDF, Cloudinary, reminder, and security helpers
-└── res/          # Layouts, icons, strings, themes, and drawables
-```
 
 ## Documentation
 
