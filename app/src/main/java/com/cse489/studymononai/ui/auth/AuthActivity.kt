@@ -1,24 +1,34 @@
 package com.cse489.studymononai.ui.auth
 
+import android.app.Dialog
+import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.os.Bundle
 import android.util.Patterns
 import android.view.View
+import android.view.ViewGroup
+import android.view.Window
+import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.cse489.studymononai.BuildConfig
 import com.cse489.studymononai.R
 import com.cse489.studymononai.databinding.ActivityAuthBinding
+import com.cse489.studymononai.databinding.DialogModernNoticeBinding
 import com.cse489.studymononai.model.UserProfile
 import com.cse489.studymononai.ui.admin.AdminDashboardActivity
 import com.cse489.studymononai.ui.student.MainActivity
 import com.cse489.studymononai.utils.SecurityUtils
 import com.cse489.studymononai.utils.UiUtils
 import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInClient
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
 import com.google.firebase.auth.FirebaseAuth
@@ -27,6 +37,9 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
@@ -35,6 +48,19 @@ class AuthActivity : AppCompatActivity() {
     private lateinit var binding: ActivityAuthBinding
     private val auth by lazy { FirebaseAuth.getInstance() }
     private val db by lazy { FirebaseFirestore.getInstance() }
+
+    private val googleSignInClient: GoogleSignInClient? by lazy {
+        val webClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
+        if (webClientId.isBlank()) {
+            null
+        } else {
+            val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                .requestIdToken(webClientId)
+                .requestEmail()
+                .build()
+            GoogleSignIn.getClient(this, gso)
+        }
+    }
 
     private var isRegisterMode = false
     private var isAdminMode = false
@@ -68,11 +94,19 @@ class AuthActivity : AppCompatActivity() {
         val noticeTitle = intent.getStringExtra("AUTH_NOTICE_TITLE")
         val noticeBody = intent.getStringExtra("AUTH_NOTICE_BODY")
         if (!noticeBody.isNullOrBlank()) {
-            AlertDialog.Builder(this)
-                .setTitle(noticeTitle ?: "Access Denied")
-                .setMessage(noticeBody)
-                .setPositiveButton("OK", null)
-                .show()
+            val resolvedTitle = noticeTitle ?: "Access Denied"
+            val badge = when {
+                resolvedTitle.contains("Blocked", ignoreCase = true) -> "ACCOUNT BLOCKED"
+                resolvedTitle.contains("Restricted", ignoreCase = true) -> "TEMPORARILY RESTRICTED"
+                else -> "ACCESS NOTICE"
+            }
+            showModernNoticeDialog(
+                title = resolvedTitle,
+                message = noticeBody,
+                badgeText = badge,
+                buttonText = "Understood",
+                isDanger = true
+            )
         }
 
         setupClicks()
@@ -85,35 +119,40 @@ class AuthActivity : AppCompatActivity() {
             if (isAdminMode) {
                 isRegisterMode = false
             }
-            binding.tvResendVerification.visibility = View.GONE
+            clearFormFields()
             updateUiMode()
         }
 
         binding.tabLogin.setOnClickListener {
+            if (!isRegisterMode) return@setOnClickListener
             isRegisterMode = false
+            clearFormFields()
             updateUiMode()
         }
 
         binding.tabRegister.setOnClickListener {
+            if (isRegisterMode) return@setOnClickListener
             isRegisterMode = true
+            clearFormFields()
             updateUiMode()
         }
 
         binding.btnPrimaryAction.setOnClickListener {
-            if (isAdminMode) {
-                handleAdminLogin()
-            } else if (isRegisterMode) {
-                handleRegister()
-            } else {
-                handleStudentLogin()
+            hideKeyboard()
+            when {
+                isAdminMode -> handleAdminLogin()
+                isRegisterMode -> handleRegister()
+                else -> handleStudentLogin()
             }
         }
 
         binding.btnGoogleSignIn.setOnClickListener {
+            hideKeyboard()
             launchGoogleSignIn()
         }
 
         binding.tvForgotPassword.setOnClickListener {
+            hideKeyboard()
             handleForgotPassword()
         }
 
@@ -122,7 +161,29 @@ class AuthActivity : AppCompatActivity() {
         }
     }
 
+    private fun clearFormFields() {
+        hideKeyboard()
+        currentFocus?.clearFocus()
+        binding.etFullName.setText("")
+        binding.etEmail.setText("")
+        binding.etPassword.setText("")
+        binding.tilFullName.error = null
+        binding.tilEmail.error = null
+        binding.tilPassword.error = null
+        binding.tvResendVerification.visibility = View.GONE
+    }
+
     private fun updateUiMode() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val autofillMode = if (isRegisterMode) {
+                View.IMPORTANT_FOR_AUTOFILL_NO
+            } else {
+                View.IMPORTANT_FOR_AUTOFILL_YES
+            }
+            binding.etEmail.importantForAutofill = autofillMode
+            binding.etPassword.importantForAutofill = autofillMode
+        }
+
         if (isAdminMode) {
             binding.tvModeBadge.visibility = View.VISIBLE
             binding.tabRow.visibility = View.GONE
@@ -181,17 +242,11 @@ class AuthActivity : AppCompatActivity() {
         }
         binding.tilPassword.error = null
 
-        setLoading(true)
+        setLoading(true, "Creating account...")
         lifecycleScope.launch {
             try {
                 val result = auth.createUserWithEmailAndPassword(email, password).await()
                 val user = result.user ?: throw IllegalStateException("Account creation failed.")
-
-                val profileUpdates = UserProfileChangeRequest.Builder()
-                    .setDisplayName(name)
-                    .build()
-                user.updateProfile(profileUpdates).await()
-                user.sendEmailVerification().await()
 
                 val role = if (SecurityUtils.isAdminEmail(email)) "ADMIN" else "STUDENT"
                 val userProfile = UserProfile(
@@ -200,18 +255,31 @@ class AuthActivity : AppCompatActivity() {
                     email = email.lowercase(),
                     role = role
                 )
-                db.collection("users").document(user.uid).set(userProfile).await()
+                val profileUpdates = UserProfileChangeRequest.Builder()
+                    .setDisplayName(name)
+                    .build()
+
+                coroutineScope {
+                    awaitAll(
+                        async { user.updateProfile(profileUpdates).await() },
+                        async { user.sendEmailVerification().await() },
+                        async { db.collection("users").document(user.uid).set(userProfile).await() }
+                    )
+                }
 
                 auth.signOut()
                 setLoading(false)
 
                 isRegisterMode = false
+                clearFormFields()
                 updateUiMode()
-                AlertDialog.Builder(this@AuthActivity)
-                    .setTitle("Verify Your Email")
-                    .setMessage("A verification link has been sent to $email. Please open your inbox and verify your email before logging in.")
-                    .setPositiveButton("OK", null)
-                    .show()
+                showModernNoticeDialog(
+                    title = "Verify Your Email",
+                    message = "A verification link has been sent to $email. Please open your inbox and verify your email before logging in.",
+                    badgeText = "EMAIL VERIFICATION",
+                    buttonText = "Got It",
+                    isDanger = false
+                )
             } catch (e: Exception) {
                 setLoading(false)
                 showMessage(e.localizedMessage ?: "Registration failed.")
@@ -240,12 +308,11 @@ class AuthActivity : AppCompatActivity() {
             return
         }
 
-        setLoading(true)
+        setLoading(true, "Signing in...")
         lifecycleScope.launch {
             try {
                 val result = auth.signInWithEmailAndPassword(email, password).await()
                 val user = result.user ?: throw IllegalStateException("Login failed.")
-                user.reload().await()
 
                 if (!user.isEmailVerified) {
                     unverifiedUserCache = user
@@ -278,12 +345,11 @@ class AuthActivity : AppCompatActivity() {
         }
         binding.tilPassword.error = null
 
-        setLoading(true)
+        setLoading(true, "Signing in...")
         lifecycleScope.launch {
             try {
                 val result = auth.signInWithEmailAndPassword(email, password).await()
                 val user = result.user ?: throw IllegalStateException("Admin login failed.")
-                user.reload().await()
 
                 if (!user.isEmailVerified) {
                     unverifiedUserCache = user
@@ -304,20 +370,13 @@ class AuthActivity : AppCompatActivity() {
     }
 
     private fun launchGoogleSignIn() {
-        val webClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
-        if (webClientId.isBlank()) {
+        val client = googleSignInClient
+        if (client == null) {
             showMessage("Missing GOOGLE_WEB_CLIENT_ID in local.properties")
             return
         }
         setLoading(true)
-        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-            .requestIdToken(webClientId)
-            .requestEmail()
-            .build()
-        val client = GoogleSignIn.getClient(this, gso)
-        client.signOut().addOnCompleteListener {
-            googleLauncher.launch(client.signInIntent)
-        }
+        googleLauncher.launch(client.signInIntent)
     }
 
     private fun firebaseAuthWithGoogle(idToken: String) {
@@ -330,12 +389,16 @@ class AuthActivity : AppCompatActivity() {
 
                 if (isAdminMode && !SecurityUtils.isAdminEmail(email)) {
                     auth.signOut()
+                    googleSignInClient?.signOut()
                     setLoading(false)
                     showMessage("This Google account is not authorized for Admin access.")
                     return@launch
                 }
 
-                verifyAccessAndProceed(user, isAdminLogin = isAdminMode || SecurityUtils.isAdminEmail(email))
+                verifyAccessAndProceed(
+                    user = user,
+                    isAdminLogin = isAdminMode || SecurityUtils.isAdminEmail(email)
+                )
             } catch (e: Exception) {
                 setLoading(false)
                 showMessage(e.localizedMessage ?: "Google Sign-In failed.")
@@ -351,6 +414,9 @@ class AuthActivity : AppCompatActivity() {
         val displayName = user.displayName?.takeIf { it.isNotBlank() }
             ?: email.substringBefore("@")
 
+        val isBlocked: Boolean
+        val restrictedUntil: Long
+
         if (!snapshot.exists()) {
             val newProfile = UserProfile(
                 uid = user.uid,
@@ -359,45 +425,50 @@ class AuthActivity : AppCompatActivity() {
                 role = if (isAdminLogin) "ADMIN" else "STUDENT"
             )
             docRef.set(newProfile).await()
-        } else if (isAdminLogin) {
-            docRef.set(mapOf("role" to "ADMIN"), SetOptions.merge()).await()
+            isBlocked = false
+            restrictedUntil = 0L
+        } else {
+            if (isAdminLogin && snapshot.getString("role") != "ADMIN") {
+                docRef.set(mapOf("role" to "ADMIN"), SetOptions.merge()).await()
+            }
+            isBlocked = snapshot.getBoolean("isBlocked")
+                ?: snapshot.getBoolean("blocked")
+                        ?: false
+            restrictedUntil = snapshot.getLong("restrictedUntil") ?: 0L
         }
-
-        val latestDoc = docRef.get().await()
-        val isBlocked = latestDoc.getBoolean("isBlocked")
-            ?: latestDoc.getBoolean("blocked")
-            ?: false
-        val restrictedUntil = latestDoc.getLong("restrictedUntil") ?: 0L
 
         setLoading(false)
 
         if (!isAdminLogin) {
             if (isBlocked) {
                 auth.signOut()
-                AlertDialog.Builder(this)
-                    .setTitle("Account Blocked")
-                    .setMessage("Your account has been permanently blocked by the administrator.")
-                    .setPositiveButton("OK", null)
-                    .show()
+                showModernNoticeDialog(
+                    title = "Account Blocked",
+                    message = "Your account has been permanently blocked by the administrator.",
+                    badgeText = "ACCOUNT BLOCKED",
+                    buttonText = "Understood",
+                    isDanger = true
+                )
                 return
             }
             if (restrictedUntil > System.currentTimeMillis()) {
                 auth.signOut()
                 val untilText = SecurityUtils.formatTimestamp(restrictedUntil)
-                AlertDialog.Builder(this)
-                    .setTitle("Account Restricted")
-                    .setMessage("Your access is temporarily restricted until $untilText.")
-                    .setPositiveButton("OK", null)
-                    .show()
+                showModernNoticeDialog(
+                    title = "Account Restricted",
+                    message = "Your access is temporarily restricted until $untilText.",
+                    badgeText = "TEMPORARILY RESTRICTED",
+                    buttonText = "Understood",
+                    isDanger = true
+                )
                 return
             }
         }
 
-        if (isAdminLogin) {
-            startActivity(Intent(this, AdminDashboardActivity::class.java))
-        } else {
-            startActivity(Intent(this, MainActivity::class.java))
-        }
+        val target = if (isAdminLogin) AdminDashboardActivity::class.java else MainActivity::class.java
+        startActivity(Intent(this, target).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        })
         finish()
     }
 
@@ -434,10 +505,61 @@ class AuthActivity : AppCompatActivity() {
             }
     }
 
-    private fun setLoading(loading: Boolean) {
+    private fun showModernNoticeDialog(
+        title: String,
+        message: String,
+        badgeText: String = "NOTICE",
+        buttonText: String = "OK",
+        isDanger: Boolean = true
+    ) {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val dialogBinding = DialogModernNoticeBinding.inflate(layoutInflater)
+        dialog.setContentView(dialogBinding.root)
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+
+        val accentColor = ContextCompat.getColor(
+            this,
+            if (isDanger) R.color.status_danger else R.color.primary_indigo
+        )
+
+        dialogBinding.tvNoticeBadge.text = badgeText
+        dialogBinding.tvNoticeBadge.setTextColor(accentColor)
+        dialogBinding.ivNoticeIcon.imageTintList = ColorStateList.valueOf(accentColor)
+        dialogBinding.tvNoticeTitle.text = title
+        dialogBinding.tvNoticeMessage.text = message
+        dialogBinding.btnNoticeConfirm.text = buttonText
+        dialogBinding.btnNoticeConfirm.backgroundTintList = ColorStateList.valueOf(accentColor)
+
+        dialogBinding.btnNoticeConfirm.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.show()
+    }
+
+    private fun setLoading(loading: Boolean, loadingLabel: String? = null) {
         binding.progressBar.visibility = if (loading) View.VISIBLE else View.GONE
         binding.btnPrimaryAction.isEnabled = !loading
         binding.btnGoogleSignIn.isEnabled = !loading
+        binding.tabLogin.isEnabled = !loading
+        binding.tabRegister.isEnabled = !loading
+        binding.btnAdminCorner.isEnabled = !loading
+
+        if (loading && loadingLabel != null) {
+            binding.btnPrimaryAction.text = loadingLabel
+        } else if (!loading) {
+            updateUiMode()
+        }
+    }
+
+    private fun hideKeyboard() {
+        val view = currentFocus ?: binding.root
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.hideSoftInputFromWindow(view.windowToken, 0)
     }
 
     private fun showMessage(msg: String) {

@@ -69,11 +69,18 @@
         app:singleSelection="true">
 
         <com.google.android.material.chip.Chip
-            android:id="@+id/chipFreqDaily"
+            android:id="@+id/chipFreqSingle"
             style="@style/Widget.Material3.Chip.Filter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:checked="true"
+            android:text="Single Task" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipFreqDaily"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:text="Daily Plan" />
 
         <com.google.android.material.chip.Chip

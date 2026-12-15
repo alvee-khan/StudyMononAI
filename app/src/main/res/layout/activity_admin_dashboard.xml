@@ -34,7 +34,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Manage students, PDFs &amp; quiz records"
+                android:text="Manage students, subjects, PDFs &amp; AI questions"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -176,6 +176,20 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Uploaded PDFs" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipAdminSubjects"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Subjects" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipAdminAiQuestions"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="AI Questions" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipAdminQuizzes"

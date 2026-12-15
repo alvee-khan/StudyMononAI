@@ -26,7 +26,7 @@ class SplashActivity : AppCompatActivity() {
         setContentView(R.layout.activity_splash)
 
         lifecycleScope.launch {
-            delay(800)
+            delay(500)
             routeUser()
         }
     }

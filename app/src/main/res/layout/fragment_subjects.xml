@@ -10,23 +10,53 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:paddingHorizontal="20dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="16dp">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <!-- Filter Chips (Matching PDF Access Filters) -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Subjects &amp; Topics"
-            android:textColor="@color/text_primary"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:scrollbars="none">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="Tap a subject to manage its topics and personal study notes."
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupSubjectFilter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipSubAll"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="All" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipSubMine"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="My Subjects" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipSubPublic"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Public" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipSubShared"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Shared with Me" />
+            </com.google.android.material.chip.ChipGroup>
+        </HorizontalScrollView>
 
         <TextView
             android:id="@+id/tvEmptySubjects"
@@ -34,7 +64,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="48dp"
             android:gravity="center"
-            android:text="No subjects yet. Tap + to add your first course or subject."
+            android:text="No subjects found in this filter.\nTap + to create a subject package."
             android:textColor="@color/text_secondary"
             android:visibility="gone" />
 
@@ -42,7 +72,7 @@
             android:id="@+id/rvSubjects"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="10dp"
             android:clipToPadding="false"
             android:paddingBottom="80dp" />
     </LinearLayout>

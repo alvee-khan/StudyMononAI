@@ -17,18 +17,20 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <FrameLayout
-            android:layout_width="112dp"
-            android:layout_height="112dp"
-            android:background="@drawable/bg_circle_soft"
-            android:padding="22dp">
+        <androidx.cardview.widget.CardView
+            android:layout_width="108dp"
+            android:layout_height="108dp"
+            app:cardBackgroundColor="@color/ic_launcher_background"
+            app:cardCornerRadius="54dp"
+            app:cardElevation="6dp">
 
             <ImageView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:contentDescription="@string/app_name"
-                android:src="@drawable/ic_studymonon_logo" />
-        </FrameLayout>
+                android:scaleType="centerCrop"
+                android:src="@mipmap/ic_launcher" />
+        </androidx.cardview.widget.CardView>
 
         <TextView
             android:layout_width="wrap_content"

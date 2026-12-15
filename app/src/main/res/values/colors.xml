@@ -6,10 +6,32 @@
     <color name="accent_violet">#7C3AED</color>
     <color name="accent_lavender">#DDD6FE</color>
 
-    <color name="bg_screen">#F5F7FF</color>
+    <color name="bg_screen">#F4F6FF</color>
     <color name="surface_white">#FFFFFF</color>
-    <color name="surface_soft">#F0F3FF</color>
+    <color name="surface_soft">#EEF2FF</color>
     <color name="border_subtle">#E2E8F0</color>
+
+    <!-- Frosted Glass Surfaces -->
+    <color name="glass_white">#EBFFFFFF</color>
+    <color name="glass_tint_soft">#CCEEF2FF</color>
+    <color name="glass_stroke">#FFFFFF</color>
+    <color name="glass_border_indigo">#DCE3FF</color>
+
+    <!-- Pastel Multi-Color Icon Tiles -->
+    <color name="tile_indigo_bg">#EEF2FF</color>
+    <color name="tile_indigo_fg">#4F46E5</color>
+
+    <color name="tile_amber_bg">#FEF3C7</color>
+    <color name="tile_amber_fg">#D97706</color>
+
+    <color name="tile_emerald_bg">#D1FAE5</color>
+    <color name="tile_emerald_fg">#059669</color>
+
+    <color name="tile_purple_bg">#F3E8FF</color>
+    <color name="tile_purple_fg">#7C3AED</color>
+
+    <color name="tile_sky_bg">#E0F2FE</color>
+    <color name="tile_sky_fg">#0284C7</color>
 
     <color name="text_primary">#1E1B4B</color>
     <color name="text_secondary">#64748B</color>

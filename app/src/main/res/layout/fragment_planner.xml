@@ -6,70 +6,142 @@
     android:layout_height="match_parent"
     android:background="@color/bg_screen"
     android:orientation="vertical"
-    android:padding="20dp">
+    android:paddingHorizontal="16dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="14dp">
 
-    <TextView
-        android:layout_width="wrap_content"
+    <!-- Unified Filter Chips: All, Pending, Single, Daily, Weekly -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Study Planner &amp; Reminders"
-        android:textColor="@color/text_primary"
-        android:textSize="22sp"
-        android:textStyle="bold" />
+        android:scrollbars="none">
 
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/chipGroupSchedule"
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroupSchedule"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipAllTasks"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="All" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipPendingTasks"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Pending Tasks" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipSingleTasks"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Single" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipDailyTasks"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Daily" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipWeeklyTasks"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Weekly" />
+        </com.google.android.material.chip.ChipGroup>
+    </HorizontalScrollView>
+
+    <!-- Today's Pending Tasks & Reminder Status Strip -->
+    <LinearLayout
+        android:id="@+id/cardPendingStatusBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        app:singleSelection="true">
+        android:background="@drawable/bg_card_elevated"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp">
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipAllTasks"
-            style="@style/Widget.Material3.Chip.Filter"
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvPendingTasksHeader"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Today's Pending Tasks"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvPendingTasksSubtext"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Check off completed tasks or set a timed reminder"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvPendingCountBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="All Schedules" />
+            android:background="@drawable/bg_status_pill"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:text="0 Pending"
+            android:textColor="@color/primary_indigo"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipDailyTasks"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Daily" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipWeeklyTasks"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Weekly" />
-    </com.google.android.material.chip.ChipGroup>
-
+    <!-- Empty State -->
     <TextView
         android:id="@+id/tvEmptyPlanner"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:gravity="center"
-        android:text="No study sessions scheduled. Tap below to set a study task with reminder."
+        android:paddingHorizontal="24dp"
+        android:text="No pending tasks or study plans yet.\nTap below to add a task with a reminder."
         android:textColor="@color/text_secondary"
+        android:textSize="14sp"
         android:visibility="gone" />
 
+    <!-- Unified Tasks, Single, Daily & Weekly Schedule List -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvStudyTasks"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="10dp"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingBottom="8dp" />
 
+    <!-- Primary Add Task / Reminder Button -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnAddStudyTask"
         android:layout_width="match_parent"
         android:layout_height="52dp"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="8dp"
         android:backgroundTint="@color/primary_indigo"
-        android:text="+ Schedule Study Session"
+        android:text="+ Add Task &amp; Reminder"
         android:textAllCaps="false"
         android:textColor="@color/white"
         android:textSize="15sp"

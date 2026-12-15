@@ -1,59 +1,139 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
     android:background="@drawable/bg_card_elevated"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
+    android:elevation="2dp"
+    android:orientation="vertical"
     android:padding="16dp">
 
-    <FrameLayout
-        android:layout_width="46dp"
-        android:layout_height="46dp"
-        android:background="@drawable/bg_circle_soft"
-        android:padding="10dp">
-
-        <ImageView
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:src="@drawable/ic_nav_subjects" />
-    </FrameLayout>
-
+    <!-- Top Row: Icon, Title, Visibility Pill & Owner Actions -->
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="14dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_circle_soft"
+            android:padding="10dp">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Subject Package"
+                android:src="@drawable/ic_folder_package"
+                app:tint="@color/primary_indigo" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvSubjectTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Subject Title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvSubjectVisibilityPill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_status_pill"
+                    android:paddingHorizontal="9dp"
+                    android:paddingVertical="3dp"
+                    android:text="PRIVATE"
+                    android:textColor="@color/primary_indigo"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvSubjectDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="Course notes &amp; syllabus topics"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnShareSubject"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_circle_soft"
+            android:contentDescription="Share Subject Package"
+            android:padding="8dp"
+            android:src="@drawable/ic_share_package"
+            app:tint="@color/primary_indigo" />
+
+        <ImageButton
+            android:id="@+id/btnDeleteSubject"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_circle_soft"
+            android:contentDescription="Delete Subject"
+            android:padding="8dp"
+            android:src="@drawable/ic_trash_delete"
+            app:tint="@color/status_danger" />
+    </LinearLayout>
+
+    <!-- Bottom Package Contents Strip -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_input_field"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp">
 
         <TextView
-            android:id="@+id/tvSubjectTitle"
-            android:layout_width="wrap_content"
+            android:id="@+id/tvSubjectPackageMeta"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="Subject Title"
-            android:textColor="@color/text_primary"
-            android:textSize="16sp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Package: 0 Topics • 0 Notes • by You"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tvSubjectDesc"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:maxLines="1"
-            android:text="Description"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            android:text="Open Package →"
+            android:textColor="@color/primary_indigo"
+            android:textSize="11sp"
+            android:textStyle="bold" />
     </LinearLayout>
-
-    <ImageButton
-        android:id="@+id/btnDeleteSubject"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Delete Subject"
-        android:src="@drawable/ic_delete" />
 
 </LinearLayout>

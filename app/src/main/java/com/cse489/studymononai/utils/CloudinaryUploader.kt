@@ -1,6 +1,8 @@
 package com.cse489.studymononai.utils
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
 import com.cse489.studymononai.BuildConfig
@@ -124,4 +126,63 @@ object CloudinaryUploader {
                 )
             }
         }
+
+    suspend fun uploadPngBytes(bytes: ByteArray, fileName: String): CloudinaryUploadResult =
+        withContext(Dispatchers.IO) {
+            val cloudName = BuildConfig.CLOUDINARY_CLOUD_NAME.trim()
+            val preset = BuildConfig.CLOUDINARY_UPLOAD_PRESET.trim()
+
+            if (cloudName.isBlank() || preset.isBlank()) {
+                throw IllegalStateException("Missing CLOUDINARY_CLOUD_NAME or CLOUDINARY_UPLOAD_PRESET in local.properties")
+            }
+
+            val requestBody = MultipartBody.Builder()
+                .setType(MultipartBody.FORM)
+                .addFormDataPart("upload_preset", preset)
+                .addFormDataPart(
+                    "file",
+                    fileName,
+                    bytes.toRequestBody("image/png".toMediaTypeOrNull())
+                )
+                .build()
+
+            val url = "https://api.cloudinary.com/v1_1/$cloudName/image/upload"
+            val request = Request.Builder()
+                .url(url)
+                .post(requestBody)
+                .build()
+
+            client.newCall(request).execute().use { response ->
+                val rawBody = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val errorMsg = try {
+                        JSONObject(rawBody).optJSONObject("error")?.optString("message")
+                    } catch (_: Exception) {
+                        null
+                    }
+                    throw IllegalStateException(errorMsg ?: "Handwriting upload failed (${response.code})")
+                }
+
+                val json = JSONObject(rawBody)
+                CloudinaryUploadResult(
+                    secureUrl = json.getString("secure_url"),
+                    publicId = json.optString("public_id", ""),
+                    bytes = json.optLong("bytes", bytes.size.toLong())
+                )
+            }
+        }
+
+    suspend fun downloadBitmap(imageUrl: String): Bitmap? = withContext(Dispatchers.IO) {
+        if (imageUrl.isBlank()) return@withContext null
+        try {
+            val request = Request.Builder().url(imageUrl).build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@withContext null
+                val bytes = response.body?.bytes() ?: return@withContext null
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
 }

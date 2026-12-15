@@ -8,5 +8,6 @@ data class StudyNote(
     val topicTitle: String = "",
     val title: String = "",
     val content: String = "",
+    val handwritingUrl: String = "",
     val updatedAt: Long = System.currentTimeMillis()
 )

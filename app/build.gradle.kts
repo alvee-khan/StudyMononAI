@@ -29,6 +29,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+        val geminiKey = localProps.getProperty("GEMINI_API_KEY") ?: ""
+        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiKey\"")
+
         buildConfigField("String", "ADMIN_EMAIL_HASH", "\"${getSecret("ADMIN_EMAIL_HASH")}\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${getSecret("GOOGLE_WEB_CLIENT_ID")}\"")
         buildConfigField("String", "CLOUDINARY_CLOUD_NAME", "\"${getSecret("CLOUDINARY_CLOUD_NAME")}\"")
@@ -88,4 +91,6 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 }

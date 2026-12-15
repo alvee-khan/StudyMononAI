@@ -18,6 +18,7 @@ import com.cse489.studymononai.databinding.BottomSheetUploadPdfBinding
 import com.cse489.studymononai.databinding.FragmentPdfLibraryBinding
 import com.cse489.studymononai.databinding.ItemPdfDocumentBinding
 import com.cse489.studymononai.model.PdfDocumentItem
+import com.cse489.studymononai.ui.student.ai.AiStudioActivity
 import com.cse489.studymononai.utils.CloudinaryUploader
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.firebase.auth.FirebaseAuth
@@ -63,6 +64,13 @@ class PdfLibraryFragment : Fragment() {
             items = displayedDocs,
             currentUid = currentUid,
             onOpen = { doc -> openPdfUrl(doc.fileUrl) },
+            onAiStudio = { doc ->
+                startActivity(
+                    Intent(requireContext(), AiStudioActivity::class.java).apply {
+                        putExtra("SOURCE_ID", doc.id)
+                    }
+                )
+            },
             onShareEdit = { doc -> showEditSharingSheet(doc) },
             onDelete = { doc -> confirmDeletePdf(doc) }
         )
@@ -300,6 +308,7 @@ class PdfLibraryFragment : Fragment() {
         private val items: List<PdfDocumentItem>,
         private val currentUid: String,
         private val onOpen: (PdfDocumentItem) -> Unit,
+        private val onAiStudio: (PdfDocumentItem) -> Unit,
         private val onShareEdit: (PdfDocumentItem) -> Unit,
         private val onDelete: (PdfDocumentItem) -> Unit
     ) : RecyclerView.Adapter<PdfAdapter.VH>() {
@@ -322,6 +331,7 @@ class PdfLibraryFragment : Fragment() {
             holder.binding.btnDeletePdf.visibility = if (isOwner) View.VISIBLE else View.GONE
 
             holder.binding.root.setOnClickListener { onOpen(doc) }
+            holder.binding.btnAiPdf.setOnClickListener { onAiStudio(doc) }
             holder.binding.btnSharePdf.setOnClickListener { onShareEdit(doc) }
             holder.binding.btnDeletePdf.setOnClickListener { onDelete(doc) }
         }

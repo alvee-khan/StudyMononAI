@@ -9,15 +9,20 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.cse489.studymononai.databinding.FragmentSearchBinding
 import com.cse489.studymononai.databinding.ItemTopicOrNoteBinding
+import com.cse489.studymononai.model.AiSummaryItem
+import com.cse489.studymononai.model.FlashcardDeck
+import com.cse489.studymononai.model.GeneratedQuiz
 import com.cse489.studymononai.model.PdfDocumentItem
 import com.cse489.studymononai.model.StudyNote
 import com.cse489.studymononai.model.SubjectItem
+import com.cse489.studymononai.ui.student.ai.AiStudioActivity
 import com.cse489.studymononai.ui.student.notes.NoteEditorActivity
 import com.cse489.studymononai.ui.student.subjects.SubjectDetailActivity
 import com.cse489.studymononai.utils.SecurityUtils
@@ -29,13 +34,14 @@ import java.util.Locale
 
 data class SearchHistoryRecord(
     val id: String,
-    val type: String, // "NOTE", "PDF", "SUBJECT"
+    val type: String, // "NOTE", "PDF", "SUBJECT", "SUMMARY", "QUIZ", "FLASHCARD"
     val title: String,
     val subtitle: String,
     val timestamp: Long,
     val targetUrl: String = "",
     val subjectId: String = "",
-    val subjectTitle: String = ""
+    val subjectTitle: String = "",
+    val extraBody: String = ""
 )
 
 class SearchFragment : Fragment() {
@@ -82,6 +88,25 @@ class SearchFragment : Fragment() {
                     startActivity(Intent(requireContext(), SubjectDetailActivity::class.java).apply {
                         putExtra("SUBJECT_ID", record.id)
                         putExtra("SUBJECT_TITLE", record.title)
+                    })
+                }
+                "SUMMARY" -> {
+                    AlertDialog.Builder(requireContext())
+                        .setTitle("AI Summary: ${record.title}")
+                        .setMessage(record.extraBody)
+                        .setPositiveButton("Close", null)
+                        .show()
+                }
+                "QUIZ" -> {
+                    startActivity(Intent(requireContext(), AiStudioActivity::class.java).apply {
+                        putExtra("SOURCE_ID", record.subjectId)
+                        putExtra("INITIAL_MODE", "QUIZ")
+                    })
+                }
+                "FLASHCARD" -> {
+                    startActivity(Intent(requireContext(), AiStudioActivity::class.java).apply {
+                        putExtra("SOURCE_ID", record.subjectId)
+                        putExtra("INITIAL_MODE", "FLASHCARDS")
                     })
                 }
             }
@@ -163,6 +188,55 @@ class SearchFragment : Fragment() {
                     )
                 }
 
+                val summarySnap = db.collection("ai_summaries").whereEqualTo("userId", uid).get().await()
+                summarySnap.documents.mapNotNull { it.toObject(AiSummaryItem::class.java) }.forEach { sum ->
+                    val fullBody = buildString {
+                        append(sum.summaryText)
+                        if (sum.keyPoints.isNotEmpty()) {
+                            append("\n\nKey Takeaways:\n")
+                            append(sum.keyPoints.joinToString("\n") { "• $it" })
+                        }
+                    }
+                    combined.add(
+                        SearchHistoryRecord(
+                            id = sum.id,
+                            type = "SUMMARY",
+                            title = "${sum.sourceTitle} (AI Summary)",
+                            subtitle = "AI Summary • ${SecurityUtils.formatTimestamp(sum.createdAt)}",
+                            timestamp = sum.createdAt,
+                            extraBody = fullBody
+                        )
+                    )
+                }
+
+                val quizSnap = db.collection("generated_quizzes").whereEqualTo("userId", uid).get().await()
+                quizSnap.documents.mapNotNull { it.toObject(GeneratedQuiz::class.java) }.forEach { qz ->
+                    combined.add(
+                        SearchHistoryRecord(
+                            id = qz.id,
+                            type = "QUIZ",
+                            title = qz.quizTitle,
+                            subtitle = "AI Quiz (${qz.questions.size} MCQs) • ${SecurityUtils.formatTimestamp(qz.createdAt)}",
+                            timestamp = qz.createdAt,
+                            subjectId = qz.sourceId
+                        )
+                    )
+                }
+
+                val deckSnap = db.collection("flashcard_decks").whereEqualTo("userId", uid).get().await()
+                deckSnap.documents.mapNotNull { it.toObject(FlashcardDeck::class.java) }.forEach { dk ->
+                    combined.add(
+                        SearchHistoryRecord(
+                            id = dk.id,
+                            type = "FLASHCARD",
+                            title = dk.deckTitle,
+                            subtitle = "AI Flashcards (${dk.cards.size} cards) • ${SecurityUtils.formatTimestamp(dk.createdAt)}",
+                            timestamp = dk.createdAt,
+                            subjectId = dk.sourceId
+                        )
+                    )
+                }
+
                 allRecords.clear()
                 allRecords.addAll(combined.sortedByDescending { it.timestamp })
                 filterRecords(binding.etSearchQuery.text?.toString().orEmpty())
@@ -180,7 +254,8 @@ class SearchFragment : Fragment() {
         } else {
             val matches = allRecords.filter {
                 it.title.lowercase(Locale.US).contains(q) ||
-                        it.subtitle.lowercase(Locale.US).contains(q)
+                        it.subtitle.lowercase(Locale.US).contains(q) ||
+                        it.extraBody.lowercase(Locale.US).contains(q)
             }
             binding.tvResultsHeader.text = "Search Results (${matches.size})"
             filteredRecords.addAll(matches)

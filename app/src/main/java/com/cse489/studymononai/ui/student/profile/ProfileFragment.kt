@@ -9,9 +9,10 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.cse489.studymononai.databinding.FragmentProfileBinding
 import com.cse489.studymononai.ui.auth.AuthActivity
-import com.cse489.studymononai.utils.UiUtils
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.util.Locale
@@ -35,7 +36,6 @@ class ProfileFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        UiUtils.applyTopSystemBarInset(binding.rootProfile)
 
         val user = auth.currentUser
         val name = user?.displayName?.takeIf { it.isNotBlank() }
@@ -47,13 +47,11 @@ class ProfileFragment : Fragment() {
         binding.tvAvatarInitials.text = name.first().uppercaseChar().toString()
         binding.tvProfileUid.text = "Account Ref: ${user?.uid?.take(10)?.uppercase(Locale.US).orEmpty()}"
 
-        binding.btnProfileBack.setOnClickListener {
-            parentFragmentManager.popBackStack()
-        }
-
         binding.btnLogoutProfile.setOnClickListener {
             auth.signOut()
-            startActivity(Intent(requireContext(), AuthActivity::class.java))
+            startActivity(Intent(requireContext(), AuthActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            })
             requireActivity().finish()
         }
 
@@ -64,12 +62,25 @@ class ProfileFragment : Fragment() {
         val uid = auth.currentUser?.uid ?: return
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val subjects = db.collection("subjects").whereEqualTo("userId", uid).get().await().size()
-                val notes = db.collection("notes").whereEqualTo("userId", uid).get().await().size()
-                val pdfs = db.collection("documents").whereEqualTo("uploaderUid", uid).get().await().size()
-                if (_binding != null) {
-                    binding.tvProfileSummary.text =
-                        "Active Workspace: $subjects Subjects • $notes Notes • $pdfs PDFs"
+                coroutineScope {
+                    val subjectsDeferred = async {
+                        db.collection("subjects").whereEqualTo("userId", uid).get().await().size()
+                    }
+                    val notesDeferred = async {
+                        db.collection("notes").whereEqualTo("userId", uid).get().await().size()
+                    }
+                    val pdfsDeferred = async {
+                        db.collection("documents").whereEqualTo("uploaderUid", uid).get().await().size()
+                    }
+
+                    val subjects = subjectsDeferred.await()
+                    val notes = notesDeferred.await()
+                    val pdfs = pdfsDeferred.await()
+
+                    if (_binding != null) {
+                        binding.tvProfileSummary.text =
+                            "Active Workspace: $subjects Subjects • $notes Notes • $pdfs PDFs"
+                    }
                 }
             } catch (_: Exception) {
             }
