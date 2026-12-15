@@ -7,7 +7,7 @@
 ## AI Tool Used
 
 - ChatGPT (OpenAI)
-- GitHub Copilot
+- Gemini
 
 ## Purpose of AI Assistance
 
